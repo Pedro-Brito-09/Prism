@@ -419,7 +419,28 @@ const function Allowed(Plr: Player, Step: Step, Forward: boolean): boolean
         end
     end
 
-    return true
+    -- And the step as a whole, as a transaction is: what it puts back and
+    -- where. Asked of the step as it stands now, so a step that was allowed
+    -- when it was made is asked again when it is undone.
+    const Change: Permissions.Change = {Creates = {}, Sets = {}}
+    for _, Entry in Step.Entries do
+        const Obj = Entry.Target
+        if Entry.Copy or not Obj then
+            continue
+        end
+
+        if Entry.Kind == "Set" then
+            -- Nil is the default, as the apply below writes it.
+            const _, To = Ends(Entry, Forward)
+            const Prop = Obj.Properties[Entry.Property :: number]
+            const Value = if To == nil and Prop then Prop.DefaultValue else To
+            table.insert(Change.Sets, {Object = Obj, Property = Entry.Property :: number, Value = Value})
+        elseif Present(Entry, Forward) then
+            table.insert(Change.Creates, {Scene = Obj.Scene, Registry = Obj.Registry, Properties = {}, Object = Obj})
+        end
+    end
+
+    return Permissions:Validate(Plr, Change)
 end
 
 const function Apply(Plr: Player, Step: Step, Forward: boolean): boolean
