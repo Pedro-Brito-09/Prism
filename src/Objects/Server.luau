@@ -1447,6 +1447,12 @@ Network.SetProperty.OnInvoke = function(Plr: Player, Identifier: RuntimeId, Prop
         return false
     end
 
+    -- The same whole-change rules a transaction answers to, for a change of
+    -- one value.
+    if not Permissions:Validate(Plr, {Creates = {}, Sets = {{Object = Obj, Property = PropId, Value = Value}}}) then
+        return false
+    end
+
     -- Read before the write and compared after, because a set that changed
     -- nothing is not a step: a drag issuing one per frame would otherwise fill
     -- a player's history with entries that undo to themselves.

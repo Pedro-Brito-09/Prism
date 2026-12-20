@@ -358,6 +358,48 @@ function Permissions:Can(Plr: Player, Action: Action, Target: Target, Property: 
     return Shared.Allows(Rights, Action, Target.Registry, Property)
 end
 
+-- What a player's change will leave behind, whole, for a rule that cannot be
+-- answered one property at a time. Can sees which property is written and
+-- never the value, and a rule about where an object ends up needs the value --
+-- and needs every value of the change at once, because a resize writes a
+-- position and a size together, and either one checked against the other's
+-- old value can be a place the object never actually goes.
+--
+-- A create carries the values it was asked for, or Object when it is an object
+-- coming back -- an undone destroy -- which holds its own. A set carries the
+-- value it would write, already resolved the way the write resolves it.
+export type Change = {
+    Creates: {{Scene: number, Registry: number, Properties: {[number]: any}, Object: any?}},
+    Sets: {{Object: any, Property: number, Value: any}},
+}
+
+const Validators: {(Plr: Player, Change: Change) -> boolean} = {}
+
+-- Adds a rule every player's change has to pass, after Can has said yes to
+-- each part of it. Synchronous: the answer decides whether the change runs.
+-- Like Can's refinements it only ever takes rights away.
+function Permissions:OnValidate(Callback: (Plr: Player, Change: Change) -> boolean): () -> ()
+    return Listeners.Watch(Validators, Callback, "change validation")
+end
+
+-- Whether every rule passes. A rule that throws refuses: a check that could
+-- not run is not a check that passed.
+function Permissions:Validate(Plr: Player, Change: Change): boolean
+    for _, Validator in Validators do
+        const Ok, Allowed = pcall(Validator, Plr, Change)
+        if not Ok then
+            Logger:Warn(`A change validator failed, so the change was refused: {Allowed}`)
+            return false
+        end
+
+        if Allowed ~= true then
+            return false
+        end
+    end
+
+    return true
+end
+
 -- Whether a player holds a capability: globally with no scene named, or on
 -- that scene. Prism answers for capabilities and enforces none of them.
 function Permissions:Has(Plr: Player, Capability: string, Scene: number?): boolean

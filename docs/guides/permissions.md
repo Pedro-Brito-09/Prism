@@ -58,3 +58,32 @@ Prism.Permissions:Can("Edit", object, Tint)         -- client, to grey out tools
 
 A player without a global grant gets a budget of 60 actions a second and can't
 push. The server re-checks every request, whatever the client thinks.
+
+## Rules about the whole change
+
+`Can` answers for one verb on one object or property, and never sees the value
+being written. Some rules need the value, and need every value of a change at
+once: "only inside this area" has to see where an object ends up, and a resize
+writes a position and a size together. A validator sees the whole change, after
+`Can` has said yes to each part of it and before anything is written.
+
+```luau
+-- server
+local disconnect = Prism.Permissions:OnValidate(function(player, change)
+    for _, set in change.Sets do
+        -- set.Object, set.Property, set.Value: the value it would write
+    end
+    for _, create in change.Creates do
+        -- create.Scene, create.Registry, create.Properties: the values asked for,
+        -- or create.Object when it is an object coming back, an undone destroy
+    end
+    return true
+end)
+```
+
+Every validator is asked of a player's transaction, of a single property set,
+and of an undo or redo, which is asked again as it stands then: a step allowed
+when it was made can be refused when it is undone. Changes the server makes
+itself are not asked. Anything but `true` refuses, and so does a validator that
+throws, with a warning. Like the role lists, a validator only ever takes rights
+away.

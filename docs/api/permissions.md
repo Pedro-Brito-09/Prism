@@ -20,6 +20,8 @@ are granted on the scene; see [a scene](/api/scenes#a-scene).
 | `Permissions:CanPush(player)` | `boolean` | |
 | `Permissions:Can(player, action, target, property?)` | `boolean` | |
 | `Permissions:Has(player, capability, sceneId?)` | `boolean` | |
+| `Permissions:OnValidate(fn)` | disconnect | `fn(player, change)` answers `true` to allow a player's whole change. See [the guide](/guides/permissions#rules-about-the-whole-change) |
+| `Permissions:Validate(player, change)` | `boolean` | Asks every validator |
 
 ## Client
 

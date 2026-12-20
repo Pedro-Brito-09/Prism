@@ -2762,6 +2762,77 @@ T:Test("a transaction is charged one action per operation", function()
     end
 end)
 
+T:Test("a validator sees the whole change with its values, and can refuse it", function()
+    const Plr = Ghost(-3003)
+    Permissions:Grant(Plr, "TestBuilder") -- Rate = 5
+    Scenes:GetDefault():Grant(Plr, "TestBuilder")
+
+    const Obj = Objects.new(BareId)
+    local Seen: any = nil
+    local Answer: any = true
+    const Disconnect = Permissions:OnValidate(function(Who, Change)
+        if Who == Plr then
+            Seen = Change
+            if Answer == "throw" then
+                error("validator failed")
+            end
+            return Answer
+        end
+        return true
+    end)
+
+    const Made: {number} = {}
+    const function Apply(Value: string, WithCreate: boolean?): boolean
+        const Operations: {any} = {
+            {Kind = "Set", Target = Obj.RuntimeId, Property = TitleId, Value = Value, Type = "Text"},
+        }
+        if WithCreate then
+            table.insert(Operations, {Kind = "Create", Object = BareId, Instance = 0, Properties = {}})
+        end
+        const Applied, Created = Transactions.Apply(Plr, Operations :: any)
+        for _, Id in Created or {} do
+            table.insert(Made, Id)
+        end
+        return Applied
+    end
+
+    -- Five actions: two here, one for each single set below.
+    T:Ok(Apply("Allowed", true), "a yes lets it run")
+    const Change = Seen
+    T:Ok(Change ~= nil, "the validator was asked")
+    if Change then
+        T:Eq(#Change.Sets, 1, "one set")
+        T:Eq(Change.Sets[1].Object, Obj, "naming its object")
+        T:Eq(Change.Sets[1].Property, TitleId, "and its property")
+        T:Eq(Change.Sets[1].Value, "Allowed", "with the value it writes")
+        T:Eq(#Change.Creates, 1, "one create")
+        T:Eq(Change.Creates[1].Registry, BareId, "of its type")
+    end
+
+    Answer = false
+    T:Ok(not Apply("Refused"), "a no refuses it")
+    T:Eq(Obj:Get(TitleId), "Allowed", "and nothing was written")
+
+    Answer = "throw"
+    T:Ok(not Apply("Thrown"), "a validator that throws refuses it")
+    T:Eq(Obj:Get(TitleId), "Allowed", "and still nothing was written")
+
+    Disconnect()
+    Answer = false
+    T:Ok(Apply("Disconnected"), "a disconnected validator is no longer asked")
+
+    Scenes:GetDefault():Revoke(Plr)
+    Permissions:Revoke(Plr)
+
+    Obj:Destroy()
+    for _, Id in Made do
+        const Created = Objects:Get(Id)
+        if Created then
+            Created:Destroy()
+        end
+    end
+end)
+
 T:Test("a packet is charged before it is decompressed", function()
     -- The remote's own handler, called with a stand-in the way the commit
     -- tests call theirs: a server-only run has no client to invoke it.

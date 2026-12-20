@@ -578,6 +578,27 @@ function Transactions.Apply(
         return false, {}
     end
 
+    -- Every part allowed on its own; now the whole, for the rules that need
+    -- to see where it all ends up. Still before anything moves.
+    if Plr then
+        const Change: Permissions.Change = {Creates = {}, Sets = {}}
+        for _, Create in Planned.Creates do
+            table.insert(Change.Creates, {
+                Scene = if Create.Instance then Create.Instance.Scene else Scenes:GetDefault().Id,
+                Registry = Create.Object,
+                Properties = Create.Properties,
+            })
+        end
+        for _, Set in Planned.Sets do
+            const Operation = Operations[Set.Index] :: any
+            table.insert(Change.Sets, {Object = Set.Object, Property = Operation.Property, Value = Set.Value})
+        end
+
+        if not Permissions:Validate(Plr, Change) then
+            return false, {}
+        end
+    end
+
     const Created: {ObjectTypes.Object} = {}
     const Removed: {ObjectTypes.Object} = {}
 
