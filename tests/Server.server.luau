@@ -5502,10 +5502,16 @@ T:Test("a conversion that does not fit drops its link", function()
             {Property = TitleId, Type = "Property", Name = "Name", As = "BrickColor"},
             {Property = TintId, Type = "Property", Name = "TeamColor", As = "Nothing"},
             {Property = TintId, Type = "Property", Name = "TeamColor"},
+            {Property = TitleId, Type = "Property", Name = "Name"},
         },
     }) :: number
 
-    T:Eq(#Objects:GetRegistry(Id).Links, 0, "text is not a Color3, an unknown conversion is none, and a Color3 is not a BrickColor")
+    -- Text is not a Color3, an unknown conversion is none, and a Color3 is not
+    -- a BrickColor; the plain link beside them is kept.
+    const Links = Objects:GetRegistry(Id).Links
+    T:Eq(#Links, 1, "only the link that fits stays")
+    T:Eq(Links[1].Name, "Name", "and it is the plain one")
+    T:Eq(Links[1].As, nil, "with no conversion")
 end)
 
 --=============================================================================
