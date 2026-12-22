@@ -19,12 +19,31 @@ export type Property<T> = Types.Property<T>
 
 const Shared = {}
 
+-- The conversions a link may ask for, by name: what each takes and what it
+-- writes. One today, for the one member type no property type holds.
+const Conversions: {[string]: {From: string, To: string, Convert: (any) -> any}} = {
+    BrickColor = {
+        From = "Color3",
+        To = "BrickColor",
+        Convert = function(Value: any): any
+            return BrickColor.new(Value :: Color3)
+        end,
+    },
+}
+
+Shared.Conversions = Conversions
+
 -- Writes a value onto the instance a property drives. Two fields on the
 -- property, the instance and the type's own link, rather than an OnChange
 -- listener: a link table, two closures and a listener array cost 431 bytes a
 -- property, and 330,259 of the 495,279 properties of a real 34,918-object level
 -- drive a part -- about 140 MB of a client's 309.
 const function Drive(Link: Types.Drive, Inst: Instance, Value: any)
+    const As = Link.As
+    if As then
+        Value = Conversions[As].Convert(Value)
+    end
+
     if Link.Type == "Attribute" then
         Inst:SetAttribute(Link.Name, Value)
     else

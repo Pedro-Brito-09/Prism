@@ -384,6 +384,7 @@ const function ToRegistryPayload(Registry: ObjectRegistry)
         Properties = Registry.Properties,
         Instance = Registry.Instance,
         Links = Registry.Links,
+        Container = Registry.Container,
         Replicate = Registry.Replicate,
 
         -- Whether there is a template at all, so a client whose reference came
@@ -420,12 +421,22 @@ function Objects:Register(Config: ObjectConfig): ObjectIdentifier?
         Replicate = "Admitted"
     end
 
+    -- An instance, or none. Anything else is said and ignored, so the type
+    -- still registers and its instances go where every other type's do.
+    local Container: Instance? = nil
+    if typeof(Config.Container) == "Instance" then
+        Container = Config.Container
+    elseif Config.Container ~= nil then
+        Logger:Warn(`Object {Config.Name} has a Container that is not an Instance. Its instances go in their copy's folder.`)
+    end
+
     const Obj: ObjectRegistry = {
         Id = Identifier,
         Name = Config.Name,
         Properties = Valid,
         Instance = Config.Instance,
         Links = Shared.ValidateLinks(Config.Name, Config.Instance, Config.Links, Valid),
+        Container = Container,
         Replicate = Replicate,
     }
 
@@ -884,6 +895,10 @@ const function Enter(Obj: any, Ref: ObjectRegistry, Instance_: any, Announce: bo
     -- places -- and where that is, is the copy's folder's business rather than
     -- this object's.
     --
+    -- Unless the type names a container of its own: an instance that works in
+    -- one place only goes there instead, and leaves it the same way any other
+    -- leaves its copy, by Withdraw unparenting it.
+    --
     -- Parented last, once the links have written the object's values onto it,
     -- for the reason the stamp and the tag go on first: the part enters the
     -- world, and replicates, already holding them. Parented first, every value
@@ -891,7 +906,7 @@ const function Enter(Obj: any, Ref: ObjectRegistry, Instance_: any, Announce: bo
     -- client as an update to a part it had just been handed. A level of 20,000
     -- parts spent a fifth of its load on the parenting alone.
     if Inst then
-        Inst.Parent = Instance_.Folder
+        Inst.Parent = Ref.Container or Instance_.Folder
     end
 
     -- Through any: the solver retypes a table passed to setmetatable as the
