@@ -251,7 +251,22 @@ const function ValidateLinks(
             continue
         end
 
-        const Expected = (PropertyTypes.Map :: {[string]: string})[Registry.Type]
+        local Expected = (PropertyTypes.Map :: {[string]: string})[Registry.Type]
+
+        -- A conversion changes what the member is written, so the member is
+        -- checked against what comes out of it rather than what goes in.
+        if Link.As ~= nil then
+            const Conversion = PropertyShared.Conversions[Link.As]
+            if not Conversion then
+                Logger:Warn(`Object {Name} links {Registry.Name} as {tostring(Link.As)}, which is not a conversion Prism knows. Link dropped.`)
+                continue
+            end
+            if Conversion.From ~= Expected then
+                Logger:Warn(`Object {Name} links {Registry.Name} ({Expected}) as {Link.As}, which converts only a {Conversion.From}. Link dropped.`)
+                continue
+            end
+            Expected = Conversion.To
+        end
 
         if Link.Type == "Property" then
             const Actual = GetInstancePropertyType(Inst, Link.Name)

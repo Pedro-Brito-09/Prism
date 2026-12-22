@@ -5428,6 +5428,87 @@ T:Test("SceneSpace is refused on what cannot be placed", function()
 end)
 
 --=============================================================================
+-- Containers and conversions
+--=============================================================================
+
+T:Describe("Containers and conversions")
+
+-- A Team works only as a child of the Teams service, and its TeamColor is a
+-- BrickColor, which no property type holds: the two cases these are for.
+const TeamTemplate = Instance.new("Team")
+TeamTemplate.Name = "PrismTeamTemplate"
+TeamTemplate.AutoAssignable = false
+
+const TestTeamId = Objects:Register({
+    Name = "TestTeam",
+    Properties = {TitleId, TintId},
+    Instance = TeamTemplate,
+    Links = {
+        {Property = TitleId, Type = "Property", Name = "Name"},
+        {Property = TintId, Type = "Property", Name = "TeamColor", As = "BrickColor"},
+    },
+    Container = game:GetService("Teams"),
+}) :: number
+
+T:Test("a type with a Container puts its instances there", function()
+    const Scene = Scenes.new({Name = "ContainerTeams"})
+    const Copy = Scene:Load() :: any
+
+    const Team = Copy:Create(TestTeamId, {[TitleId] = "Reds"})
+    T:Eq(Team.Instance.Parent, game:GetService("Teams"), "in the Teams service, not the copy's folder")
+    T:Eq(Team.Instance.Name, "Reds", "and linked as any other instance is")
+
+    const Inst = Team.Instance
+    Team:Destroy()
+    T:Eq(Inst.Parent, nil, "and it leaves the container when the object goes")
+
+    Scene:Destroy()
+end)
+
+T:Test("a link As BrickColor writes a BrickColor and keeps the Color3", function()
+    const Scene = Scenes.new({Name = "ConvertBrickColor"})
+    const Copy = Scene:Load() :: any
+
+    const Red = Color3.new(1, 0, 0)
+    const Team = Copy:Create(TestTeamId, {[TintId] = Red})
+    T:Eq(Team.Instance.TeamColor, BrickColor.new(Red), "the member holds the conversion")
+    T:Eq(Team:Get(TintId), Red, "the property holds the value it was given")
+
+    const Blue = Color3.new(0, 0, 1)
+    Team:Set(TintId, Blue)
+    T:Eq(Team.Instance.TeamColor, BrickColor.new(Blue), "a later set converts too")
+
+    Scene:Destroy()
+end)
+
+T:Test("a Container that is not an Instance is ignored", function()
+    const Id = Objects:Register({
+        Name = "TestBadContainer",
+        Properties = {BulkId},
+        Instance = BlockTemplate,
+        Container = "Workspace" :: any,
+    }) :: number
+
+    T:Ok(Id, "the type still registers")
+    T:Eq(Objects:GetRegistry(Id).Container, nil, "without the container")
+end)
+
+T:Test("a conversion that does not fit drops its link", function()
+    const Id = Objects:Register({
+        Name = "TestBadConversion",
+        Properties = {TitleId, TintId},
+        Instance = TeamTemplate,
+        Links = {
+            {Property = TitleId, Type = "Property", Name = "Name", As = "BrickColor"},
+            {Property = TintId, Type = "Property", Name = "TeamColor", As = "Nothing"},
+            {Property = TintId, Type = "Property", Name = "TeamColor"},
+        },
+    }) :: number
+
+    T:Eq(#Objects:GetRegistry(Id).Links, 0, "text is not a Color3, an unknown conversion is none, and a Color3 is not a BrickColor")
+end)
+
+--=============================================================================
 -- Non-finite values
 --=============================================================================
 

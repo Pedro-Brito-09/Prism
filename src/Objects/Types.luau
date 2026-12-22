@@ -36,6 +36,12 @@ export type InstanceLinkRegistry = {
     -- value as it is, relative to the copy. A CFrame or a Vector, and refused at
     -- registration on anything else; see ValidateLinks.
     SceneSpace: boolean?,
+
+    -- What the value becomes on its way to the instance, for a member whose
+    -- type no property type holds. Only "BrickColor", from a Color: a Team's
+    -- TeamColor is a BrickColor and nothing else. The property keeps the Color3;
+    -- only what is written changes. Checked at registration like the rest.
+    As: string?,
 }
 
 export type ObjectRegistry = {
@@ -51,6 +57,13 @@ export type ObjectRegistry = {
     -- server ever will.
     Instance: Instance?,
     Links: {InstanceLinkRegistry}?,
+
+    -- Where this type's instances go instead of the folder of the copy holding
+    -- them. For an instance that only works in one place -- a Team does
+    -- nothing anywhere but the Teams service. Nil for the copy's folder, which
+    -- is every other type. An instance here does not move with its copy, so a
+    -- SceneSpace link means nothing on such a type.
+    Container: Instance?,
 
     -- Who is sent the data of this type's objects: every player, or only the
     -- ones the scene holding the object admits. Whole objects either way --
@@ -70,6 +83,9 @@ export type ObjectConfig = {
 
     Instance: Instance?,
     Links: {InstanceLinkRegistry}?,
+
+    -- See ObjectRegistry.Container.
+    Container: Instance?,
 
     -- Everyone when left out.
     Replicate: Reach?,

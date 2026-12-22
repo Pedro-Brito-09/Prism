@@ -195,6 +195,10 @@ export type Drive = {
     -- member: one property can drive a part's CFrame on one type and an
     -- attachment's, already relative to its part, on another.
     SceneSpace: boolean?,
+
+    -- A conversion applied to the value as it is written. See As in
+    -- Objects/Types.
+    As: string?,
 }
 
 export type Property<T = PropertyType> = {

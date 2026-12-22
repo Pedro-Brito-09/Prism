@@ -18,8 +18,21 @@
 | `Name` | `string` | |
 | `Properties` | `{id}` | Property ids |
 | `Instance` | `Instance?` | The template to clone |
-| `Links` | `{link}?` | `{Property, Type = "Property" \| "Attribute", Name, Descendant?, SceneSpace?}`; see [Local space](/guides/local-space) |
+| `Links` | `{link}?` | `{Property, Type = "Property" \| "Attribute", Name, Descendant?, SceneSpace?, As?}`; see [Local space](/guides/local-space) and [Conversions](#conversions) |
+| `Container` | `Instance?` | Where the type's instances go instead of their copy's folder, for an instance that works in one place only (a `Team` in the `Teams` service). Such an instance does not move with its copy, so `SceneSpace` means nothing on it. Anything that is not an Instance is warned about and ignored |
 | `Replicate` | `string?` | `"Everyone"` (default) or `"Admitted"` |
+
+### Conversions
+
+A link's `As` names a conversion applied to the value on its way to the
+instance, for a member whose type no property type holds. The property keeps
+its own value; only what is written changes. The member is checked at
+registration against what the conversion writes, and a link whose conversion
+is unknown or takes another type is dropped with a warning.
+
+| `As` | Property type | Writes |
+|---|---|---|
+| `"BrickColor"` | `Color` | `BrickColor.new(value)`, for a member such as `Team.TeamColor` |
 
 ## Finding and making objects
 

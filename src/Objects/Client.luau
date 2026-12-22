@@ -782,8 +782,9 @@ const function Enter(Obj: any, Ref: ObjectRegistry, Live: any, Restored: boolean
     -- room have to be able to sit in two places, and the copy's folder is what
     -- moves them. Last, as on the server, so the part enters the world already
     -- holding its values rather than taking each one as a change.
+    -- Or into the type's own container, as on the server.
     if Inst then
-        Inst.Parent = Live.Folder
+        Inst.Parent = Ref.Container or Live.Folder
     end
 
     Obj.Copy = Live
@@ -1482,7 +1483,7 @@ const function AddObject(
         Obj.Links = Shared.BuildLinks(Resolved, Registry.Links, Obj.Properties, nil, Origins[Obj.InstanceId])
 
         if Resolved then
-            Resolved.Parent = Into
+            Resolved.Parent = Registry.Container or Into
         end
     else
         WireServerPart(Obj)
